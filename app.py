@@ -1,7 +1,7 @@
 import streamlit as st
 
 from pokeapi import get_all_pokemon_names
-from team_picker import load_pokemon_list, pick_team
+from team_picker import load_pokemon_list, pick_team, build_matchup_table, team_score
 
 st.set_page_config(page_title="Pokemon Team Helper", page_icon="⚔️")
 
@@ -53,6 +53,7 @@ opponent_pokemon = st.multiselect(
 )
 team_size = st.slider("Team size", 1, 6, 6)
 
+
 if st.button("Build my team"):
     if len(my_pokemon) == 0 or len(opponent_pokemon) == 0:
         st.error("Pick at least one Pokemon on each side.")
@@ -72,3 +73,9 @@ if st.button("Build my team"):
             show_pokemon_row(team)
             st.subheader("Opponent's team")
             show_pokemon_row(opponents)
+            st.subheader("Why these picks?")
+            st.caption("Team score: " + str(team_score(team, opponents)))
+            st.caption("Each cell shows the best multiplier your Pokemon's "
+                       "types get against that opponent, and the worst "
+                       "multiplier the opponent's types get against yours.")
+            st.dataframe(build_matchup_table(team, opponents), hide_index=True)

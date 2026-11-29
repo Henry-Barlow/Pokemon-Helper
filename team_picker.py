@@ -2,22 +2,28 @@ from type_chart import get_multiplier
 from pokeapi import get_pokemon
 
 
-def matchup_score(mine, theirs):
-    # How well one of my Pokemon does against one opposing Pokemon.
-    # Higher is better. Same idea as before: offense minus defense.
-    best_offense = 0
+def best_offense(mine, theirs):
+    # Best multiplier any of my types gets against the opposing Pokemon
+    best = 0
     for my_type in mine["types"]:
         multiplier = get_multiplier(my_type, theirs["types"])
-        if multiplier > best_offense:
-            best_offense = multiplier
+        if multiplier > best:
+            best = multiplier
+    return best
 
-    worst_defense = 0
+
+def worst_defense(mine, theirs):
+    # Worst multiplier any of the opposing Pokemon's types gets against me
+    worst = 0
     for their_type in theirs["types"]:
         multiplier = get_multiplier(their_type, mine["types"])
-        if multiplier > worst_defense:
-            worst_defense = multiplier
+        if multiplier > worst:
+            worst = multiplier
+    return worst
 
-    return best_offense - worst_defense
+
+def matchup_score(mine, theirs):
+    return best_offense(mine, theirs) - worst_defense(mine, theirs)
 
 
 def overall_score(pokemon, opponents):
@@ -40,6 +46,24 @@ def team_score(team, opponents):
         total = total + best
     return total
 
+def format_multiplier(value):
+    # Show 4 instead of 4.0, but keep 0.5 and 0.25 as they are
+    if value == int(value):
+        return str(int(value))
+    return str(value)
+
+
+def build_matchup_table(team, opponents):
+    # One row per teammate, one column per opponent
+    table = []
+    for member in team:
+        row = {"Your Pokemon": member["name"]}
+        for opponent in opponents:
+            offense = format_multiplier(best_offense(member, opponent))
+            defense = format_multiplier(worst_defense(member, opponent))
+            row[opponent["name"]] = "hits " + offense + "x / takes " + defense + "x"
+        table.append(row)
+    return table
 
 def pick_team(inventory, opponents, team_size=6):
     team = []
