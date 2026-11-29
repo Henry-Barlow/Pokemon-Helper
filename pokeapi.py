@@ -34,6 +34,22 @@ def get_pokemon(name):
     _cache[name] = pokemon
     return pokemon
 
+def get_all_pokemon_names():
+    # One request returns every Pokemon name (well over a thousand)
+    try:
+        response = requests.get(API_URL + "?limit=2000", timeout=10)
+    except requests.exceptions.RequestException:
+        return []
+
+    if response.status_code != 200:
+        return []
+
+    data = response.json()
+    names = []
+    for entry in data["results"]:
+        names.append(entry["name"])
+    return names
+
 
 if __name__ == "__main__":
     print(get_pokemon("mudkip"))

@@ -1,13 +1,18 @@
 import streamlit as st
 
+from pokeapi import get_all_pokemon_names
 from team_picker import load_pokemon_list, pick_team
 
 st.set_page_config(page_title="Pokemon Team Helper", page_icon="⚔️")
 
 
-def split_names(text):
-    # Allow names separated by commas OR by new lines
-    return text.replace("\n", ",").split(",")
+@st.cache_data
+def all_names():
+    return get_all_pokemon_names()
+
+
+def pretty_name(name):
+    return name.replace("-", " ").title()
 
 
 def show_pokemon_row(pokemon_list):
@@ -16,32 +21,54 @@ def show_pokemon_row(pokemon_list):
         with column:
             if pokemon["sprite"]:
                 st.image(pokemon["sprite"], width=96)
-            st.write(pokemon["name"].title())
+            st.write(pretty_name(pokemon["name"]))
             st.caption(" / ".join(pokemon["types"]))
 
 
 st.title("Pokemon Team Helper")
-st.write("Enter your Pokemon and your opponent's team, and get the best "
+st.write("Pick your Pokemon and your opponent's team, and get the best "
          "team from your collection based on type matchups.")
 
-inventory_text = st.text_area(
-    "Your Pokemon (one per line, or separated by commas)", height=150)
-opponent_text = st.text_area("Opponent's team", height=100)
+names = all_names()
+if len(names) == 0:
+    all_names.clear()
+    st.error("Couldn't load the Pokemon list. Try refreshing in a moment.")
+    st.stop()
 
+my_pokemon = st.multiselect(
+    "Your Pokemon",
+    names,
+    format_func=pretty_name,
+    placeholder="Start typing a name...",
+)
+
+st.caption(str(len(my_pokemon)) + " Pokemon in your inventory")
+
+opponent_pokemon = st.multiselect(
+    "Opponent's team",
+    names,
+    format_func=pretty_name,
+    max_selections=6,
+    placeholder="Start typing a name...",
+)
 team_size = st.slider("Team size", 1, 6, 6)
 
 if st.button("Build my team"):
-    inventory, missing_mine = load_pokemon_list(split_names(inventory_text))
-    opponents, missing_theirs = load_pokemon_list(split_names(opponent_text))
-
-    for name in missing_mine + missing_theirs:
-        st.warning("Couldn't find: " + name)
-
-    if len(inventory) == 0 or len(opponents) == 0:
-        st.error("Enter at least one Pokemon on each side.")
+    if len(my_pokemon) == 0 or len(opponent_pokemon) == 0:
+        st.error("Pick at least one Pokemon on each side.")
     else:
-        team = pick_team(inventory, opponents, team_size)
-        st.subheader("Your suggested team")
-        show_pokemon_row(team)
-        st.subheader("Opponent's team")
-        show_pokemon_row(opponents)
+        with st.spinner("Looking up Pokemon..."):
+            inventory, missing_mine = load_pokemon_list(my_pokemon)
+            opponents, missing_theirs = load_pokemon_list(opponent_pokemon)
+
+        for name in missing_mine + missing_theirs:
+            st.warning("Couldn't load: " + pretty_name(name))
+
+        if len(inventory) == 0 or len(opponents) == 0:
+            st.error("Couldn't load enough Pokemon. Try again in a moment.")
+        else:
+            team = pick_team(inventory, opponents, team_size)
+            st.subheader("Your suggested team")
+            show_pokemon_row(team)
+            st.subheader("Opponent's team")
+            show_pokemon_row(opponents)
