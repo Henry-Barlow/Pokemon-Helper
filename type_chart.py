@@ -47,17 +47,19 @@ def get_multiplier(attack_type, defender_types):
         total = total * TYPE_CHART[attack_type].get(defender_type, 1)
     return total
 
-# Self-check: make sure there are 18 types and no typos in defender names
-print("Number of types:", len(TYPE_CHART))
-for attacker, matchups in TYPE_CHART.items():
-    for defender in matchups:
-        if defender not in TYPE_CHART:
-            print("Typo found:", attacker, "->", defender)
+if __name__ == "__main__":
 
-# Spot tests
-print(get_multiplier("ground", ["flying"]))
-print(get_multiplier("ice", ["dragon", "flying"]))
-print(get_multiplier("fire", ["bug", "steel"]))
-print(get_multiplier("electric", ["ground", "flying"]))
+    # Self-check: make sure there are 18 types and no typos in defender names
+    print("Number of types:", len(TYPE_CHART))
+    for attacker, matchups in TYPE_CHART.items():
+        for defender in matchups:
+            if defender not in TYPE_CHART:
+                print("Typo found:", attacker, "->", defender)
+
+    # Spot tests
+    print(get_multiplier("ground", ["flying"]))
+    print(get_multiplier("ice", ["dragon", "flying"]))
+    print(get_multiplier("fire", ["bug", "steel"]))
+    print(get_multiplier("electric", ["ground", "flying"]))
 
 
