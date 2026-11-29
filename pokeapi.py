@@ -7,6 +7,8 @@ _cache = {}
 def get_pokemon(name):
     # Look up a Pokemon by name. Returns a dictionary, or None if not found.
     name = name.strip().lower().replace(" ", "-")
+    if name == "":
+        return None
 
     if name in _cache:
         return _cache[name]
