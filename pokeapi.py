@@ -1,0 +1,38 @@
+import requests
+
+API_URL = "https://pokeapi.co/api/v2/pokemon/"
+_cache = {}
+
+
+def get_pokemon(name):
+    # Look up a Pokemon by name. Returns a dictionary, or None if not found.
+    name = name.strip().lower().replace(" ", "-")
+
+    if name in _cache:
+        return _cache[name]
+
+    try:
+        response = requests.get(API_URL + name, timeout=10)
+    except requests.exceptions.RequestException:
+        return None
+
+    if response.status_code != 200:
+        return None
+
+    data = response.json()
+    types = []
+    for slot in data["types"]:
+        types.append(slot["type"]["name"])
+
+    pokemon = {
+        "name": data["name"],
+        "types": types,
+        "sprite": data["sprites"]["front_default"],
+    }
+    _cache[name] = pokemon
+    return pokemon
+
+
+if __name__ == "__main__":
+    print(get_pokemon("mudkip"))
+    print(get_pokemon("notapokemon"))
