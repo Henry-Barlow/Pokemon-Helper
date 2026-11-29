@@ -31,5 +31,69 @@ def show_matchups(defender_types):
             print(str(target) + "x:", ", ".join(matching))
 
 
-opponent = ask_for_types("Opponent's type(s): ")
-show_matchups(opponent)
+def build_team():
+    team = {}
+    print("Enter your team (up to 6). Press Enter on a blank name when done.")
+    while len(team) < 6:
+        name = input("Pokemon name: ").strip()
+        if name == "":
+            break
+        team[name] = ask_for_types(name + "'s type(s): ")
+    return team
+
+
+def offense_score(my_types, opponent_types):
+    # Best multiplier any of my types gets against the opponent
+    best = 0
+    for my_type in my_types:
+        multiplier = get_multiplier(my_type, opponent_types)
+        if multiplier > best:
+            best = multiplier
+    return best
+
+
+def defense_score(my_types, opponent_types):
+    # Worst multiplier any of the opponent's types gets against me
+    worst = 0
+    for opponent_type in opponent_types:
+        multiplier = get_multiplier(opponent_type, my_types)
+        if multiplier > worst:
+            worst = multiplier
+    return worst
+
+
+def rank_team(team, opponent_types):
+    results = []
+    for name, my_types in team.items():
+        offense = offense_score(my_types, opponent_types)
+        defense = defense_score(my_types, opponent_types)
+        score = offense - defense
+        results.append((score, name, offense, defense))
+    results.sort(reverse=True)
+    return results
+
+
+def show_ranking(results):
+    print()
+    print("Best picks against this opponent:")
+    position = 1
+    for score, name, offense, defense in results:
+        print(str(position) + ".", name,
+              "| hits for", str(offense) + "x",
+              "| takes", str(defense) + "x")
+        position = position + 1
+
+
+def main():
+    team = build_team()
+    if len(team) == 0:
+        print("No team entered.")
+        return
+    opponent = ask_for_types("Opponent's type(s): ")
+    show_matchups(opponent)
+    results = rank_team(team, opponent)
+    show_ranking(results)
+
+
+if __name__ == "__main__":
+    main()
