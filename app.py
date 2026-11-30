@@ -55,10 +55,10 @@ team_size = st.slider("Team size", 1, 6, 6)
 with st.expander("Advanced scoring"):
     backup_weight = st.slider(
         "Backup answers: how much a second good answer to the same "
-        "opponent is worth", 0.0, 1.0, 0.0, 0.05)
+        "opponent is worth", 0.0, 2.0, 1.0, 0.05)
     stat_weight = st.slider(
         "Pokemon strength: how much base stats matter",
-        0.0, 1.0, 0.0, 0.05)
+        0.0, 2.0, 1.0, 0.05)
 
 
 if st.button("Build my team"):
