@@ -36,8 +36,10 @@ def overall_score(pokemon, opponents):
 def effective_score(mine, theirs, stat_weight):
     # Type matchup score, plus a bonus (or penalty) for overall strength.
     # 450 is roughly an average Pokemon's total base stats.
-    stat_bonus = stat_weight * (mine["stat_total"] - 450) / 100
-    return matchup_score(mine, theirs) + stat_bonus
+    stat_points = (mine["stat_total"] - 450) / 100
+    if stat_points > 0.3:
+        stat_points = 0.3
+    return matchup_score(mine, theirs) + stat_weight * stat_points
 
 def team_score(team, opponents, backup_weight=0, stat_weight=0):
     # For each opponent: my best answer, plus a fraction of my second-best
@@ -108,6 +110,14 @@ def load_pokemon_list(names):
             found.append(pokemon)
     return found, not_found
 
+def safe_answers(team, opponent):
+    # Teammates that hit the opponent for 2x or more without taking more than 1x back
+    names = []
+    for member in team:
+        if (best_offense(member, opponent) >= 2
+                and worst_defense(member, opponent) <= 1):
+            names.append(member["name"])
+    return names
 
 if __name__ == "__main__":
     inventory_text = input("Your Pokemon (separated by commas): ")

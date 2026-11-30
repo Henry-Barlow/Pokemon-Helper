@@ -1,7 +1,7 @@
 import streamlit as st
 
 from pokeapi import get_all_pokemon_names
-from team_picker import load_pokemon_list, pick_team, build_matchup_table, team_score
+from team_picker import load_pokemon_list, pick_team, build_matchup_table, team_score, safe_answers
 
 st.set_page_config(page_title="Pokemon Team Helper", page_icon="⚔️")
 
@@ -88,3 +88,17 @@ if st.button("Build my team"):
                        "types get against that opponent, and the worst "
                        "multiplier the opponent's types get against yours.")
             st.dataframe(build_matchup_table(team, opponents), hide_index=True)
+            st.subheader("Safe answers")
+            st.caption("Teammates that hit the opponent for 2x or more "
+                       "without taking more than 1x back.")
+            for opponent in opponents:
+                answers = safe_answers(team, opponent)
+                if answers:
+                    shown = []
+                    for answer in answers:
+                        shown.append(pretty_name(answer))
+                    st.write("**" + pretty_name(opponent["name"]) + ":** "
+                             + ", ".join(shown))
+                else:
+                    st.write("**" + pretty_name(opponent["name"])
+                             + ":** no safe answer on this team")
