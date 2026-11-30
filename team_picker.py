@@ -33,17 +33,24 @@ def overall_score(pokemon, opponents):
         total = total + matchup_score(pokemon, opponent)
     return total
 
+def effective_score(mine, theirs, stat_weight):
+    # Type matchup score, plus a bonus (or penalty) for overall strength.
+    # 450 is roughly an average Pokemon's total base stats.
+    stat_bonus = stat_weight * (mine["stat_total"] - 450) / 100
+    return matchup_score(mine, theirs) + stat_bonus
 
-def team_score(team, opponents):
-    # For each opponent, take my team's BEST answer, then add those up
+def team_score(team, opponents, backup_weight=0, stat_weight=0):
+    # For each opponent: my best answer, plus a fraction of my second-best
     total = 0
     for opponent in opponents:
-        best = None
+        scores = []
         for member in team:
-            score = matchup_score(member, opponent)
-            if best is None or score > best:
-                best = score
-        total = total + best
+            scores.append(effective_score(member, opponent, stat_weight))
+        scores.sort(reverse=True)
+
+        total = total + scores[0]
+        if len(scores) > 1:
+            total = total + backup_weight * scores[1]
     return total
 
 def format_multiplier(value):
@@ -65,7 +72,8 @@ def build_matchup_table(team, opponents):
         table.append(row)
     return table
 
-def pick_team(inventory, opponents, team_size=6):
+def pick_team(inventory, opponents, team_size=6,
+              backup_weight=0, stat_weight=0):
     team = []
     remaining = list(inventory)
 
@@ -73,8 +81,9 @@ def pick_team(inventory, opponents, team_size=6):
         best_candidate = None
         best_key = None
         for candidate in remaining:
-            key = (team_score(team + [candidate], opponents),
-                   overall_score(candidate, opponents))
+            score = team_score(team + [candidate], opponents,
+                               backup_weight, stat_weight)
+            key = (round(score, 6), overall_score(candidate, opponents))
             if best_key is None or key > best_key:
                 best_key = key
                 best_candidate = candidate

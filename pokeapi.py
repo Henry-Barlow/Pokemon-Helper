@@ -25,14 +25,19 @@ def get_pokemon(name):
     types = []
     for slot in data["types"]:
         types.append(slot["type"]["name"])
+        stat_total = 0
+    for stat in data["stats"]:
+        stat_total = stat_total + stat["base_stat"]
 
     pokemon = {
         "name": data["name"],
         "types": types,
         "sprite": data["sprites"]["front_default"],
+        "stat_total": stat_total,
     }
     _cache[name] = pokemon
     return pokemon
+        
 
 def get_all_pokemon_names():
     # One request returns every Pokemon name (well over a thousand)
