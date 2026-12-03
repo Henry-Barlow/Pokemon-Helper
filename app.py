@@ -52,8 +52,8 @@ def show_pokemon_row(pokemon_list):
                 st.image(pokemon["sprite"], width=96)
             st.write(pretty_name(pokemon["name"]))
             st.caption(" / ".join(pokemon["types"]) +
-                       " | stats " + str(pokemon["stat_total"]))
-
+                       " | stats " + str(pokemon["stat_total"]) +
+                       " | speed " + str(pokemon["speed"]))
 
 st.title("Pokemon Team Helper")
 st.write("Pick your Pokemon and your opponent's team, and get the best "
@@ -106,6 +106,8 @@ with st.expander("Advanced scoring"):
     stat_weight = st.slider(
         "Pokemon strength: how much base stats matter",
         0.0, 2.0, 1.0, 0.05)
+    speed_weight = st.slider(
+        "Speed: how much moving first matters", 0.0, 2.0, 0.5, 0.05)
 
 if st.button("Build my team"):
     if len(my_pokemon) == 0 or len(opponent_pokemon) == 0:
@@ -122,7 +124,7 @@ if st.button("Build my team"):
             st.error("Couldn't load enough Pokemon. Try again in a moment.")
         else:
             team = pick_team(inventory, opponents, team_size,
-                             backup_weight, stat_weight)
+                             backup_weight, stat_weight, speed_weight)
             st.subheader("Your suggested team")
             show_pokemon_row(team)
             st.subheader("Opponent's team")
@@ -130,7 +132,7 @@ if st.button("Build my team"):
 
             st.subheader("Why these picks?")
             st.caption("Team score: " + str(
-                team_score(team, opponents, backup_weight, stat_weight)))
+                team_score(team, opponents, backup_weight, stat_weight, speed_weight)))
             st.caption("Each cell shows the best multiplier your Pokemon's "
                        "types get against that opponent, and the worst "
                        "multiplier the opponent's types get against yours.")

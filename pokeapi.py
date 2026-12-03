@@ -4,8 +4,29 @@ API_URL = "https://pokeapi.co/api/v2/pokemon/"
 _cache = {}
 
 
+def parse_pokemon(data):
+    # Turn PokeAPI's raw response into the small dictionary the app uses
+    types = []
+    for slot in data["types"]:
+        types.append(slot["type"]["name"])
+
+    stat_total = 0
+    speed = 0
+    for stat in data["stats"]:
+        stat_total = stat_total + stat["base_stat"]
+        if stat["stat"]["name"] == "speed":
+            speed = stat["base_stat"]
+
+    return {
+        "name": data["name"],
+        "types": types,
+        "sprite": data["sprites"]["front_default"],
+        "stat_total": stat_total,
+        "speed": speed,
+    }
+
+
 def get_pokemon(name):
-    # Look up a Pokemon by name. Returns a dictionary, or None if not found.
     name = name.strip().lower().replace(" ", "-")
     if name == "":
         return None
@@ -21,20 +42,7 @@ def get_pokemon(name):
     if response.status_code != 200:
         return None
 
-    data = response.json()
-    types = []
-    for slot in data["types"]:
-        types.append(slot["type"]["name"])
-        stat_total = 0
-    for stat in data["stats"]:
-        stat_total = stat_total + stat["base_stat"]
-
-    pokemon = {
-        "name": data["name"],
-        "types": types,
-        "sprite": data["sprites"]["front_default"],
-        "stat_total": stat_total,
-    }
+    pokemon = parse_pokemon(response.json())
     _cache[name] = pokemon
     return pokemon
         

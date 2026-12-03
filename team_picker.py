@@ -2,6 +2,13 @@ from type_chart import get_multiplier
 from pokeapi import get_pokemon
 
 
+def offense_value(multiplier):
+    # Soften 4x multipliers so they don't completely overshadow 2x coverage
+    if multiplier >= 4:
+        return 2.75
+    return multiplier
+
+
 def best_offense(mine, theirs):
     # Best multiplier any of my types gets against the opposing Pokemon
     best = 0
@@ -23,7 +30,7 @@ def worst_defense(mine, theirs):
 
 
 def matchup_score(mine, theirs):
-    return best_offense(mine, theirs) - worst_defense(mine, theirs)
+    return offense_value(best_offense(mine, theirs)) - worst_defense(mine, theirs)
 
 
 def overall_score(pokemon, opponents):
@@ -33,27 +40,68 @@ def overall_score(pokemon, opponents):
         total = total + matchup_score(pokemon, opponent)
     return total
 
-def effective_score(mine, theirs, stat_weight):
-    # Type matchup score, plus a bonus (or penalty) for overall strength.
-    # 450 is roughly an average Pokemon's total base stats.
-    stat_points = (mine["stat_total"] - 450) / 100
-    if stat_points > 0.3:
-        stat_points = 0.3
-    return matchup_score(mine, theirs) + stat_weight * stat_points
 
-def team_score(team, opponents, backup_weight=0, stat_weight=0):
-    # For each opponent: my best answer, plus a fraction of my second-best
+def speed_bonus(mine, theirs, speed_weight):
+    # Whoever moves first gets to use their type advantage first.
+    if speed_weight == 0:
+        return 0
+    if mine["speed"] > theirs["speed"]:
+        return speed_weight * 0.5 * offense_value(best_offense(mine, theirs))
+    if mine["speed"] < theirs["speed"]:
+        return -speed_weight * 0.5 * worst_defense(mine, theirs)
+    return 0
+
+
+def effective_score(mine, theirs, stat_weight, speed_weight=0):
+    stat_points = (mine["stat_total"] - 450) / 100
+    return (matchup_score(mine, theirs)
+            + stat_weight * stat_points
+            + speed_bonus(mine, theirs, speed_weight))
+
+
+def shared_weakness_penalty(team, opponents):
+    # Collect all attacking STAB types the enemy team uses
+    enemy_types = set()
+    for opp in opponents:
+        for t in opp["types"]:
+            enemy_types.add(t)
+
+    penalty = 0
+    for atk_type in enemy_types:
+        weak_count = 0
+        resist_count = 0
+        for member in team:
+            mult = get_multiplier(atk_type, member["types"])
+            if mult >= 2:
+                weak_count += 1
+            elif mult < 1:
+                resist_count += 1
+
+        # Penalize if 3+ teammates are weak to an enemy STAB type, especially with no resist
+        if weak_count >= 3:
+            penalty += (weak_count - 2) * (0.75 if resist_count == 0 else 0.4)
+    return penalty
+
+
+def team_score(team, opponents, backup_weight=0, stat_weight=0, speed_weight=0):
     total = 0
     for opponent in opponents:
         scores = []
         for member in team:
-            scores.append(effective_score(member, opponent, stat_weight))
+            scores.append(effective_score(member, opponent, stat_weight, speed_weight))
         scores.sort(reverse=True)
 
-        total = total + scores[0]
-        if len(scores) > 1:
-            total = total + backup_weight * scores[1]
+        # Every teammate contributes with diminishing returns so picks #3-6 never tie arbitrarily
+        effective_decay = max(backup_weight, 0.05)
+        for i, score in enumerate(scores):
+            if i == 0:
+                total += score
+            else:
+                total += (effective_decay ** i) * score
+
+    total -= shared_weakness_penalty(team, opponents)
     return total
+
 
 def format_multiplier(value):
     # Show 4 instead of 4.0, but keep 0.5 and 0.25 as they are
@@ -74,8 +122,9 @@ def build_matchup_table(team, opponents):
         table.append(row)
     return table
 
+
 def pick_team(inventory, opponents, team_size=6,
-              backup_weight=0, stat_weight=0):
+              backup_weight=0, stat_weight=0, speed_weight=0):
     team = []
     remaining = list(inventory)
 
@@ -83,9 +132,11 @@ def pick_team(inventory, opponents, team_size=6,
         best_candidate = None
         best_key = None
         for candidate in remaining:
-            score = team_score(team + [candidate], opponents,
-                               backup_weight, stat_weight)
-            key = (round(score, 6), overall_score(candidate, opponents))
+            candidate_team = team + [candidate]
+            score = team_score(candidate_team, opponents,
+                               backup_weight, stat_weight, speed_weight)
+            # Tie-breaker favors candidates that minimize shared team weaknesses
+            key = (round(score, 6), -shared_weakness_penalty(candidate_team, opponents))
             if best_key is None or key > best_key:
                 best_key = key
                 best_candidate = candidate
@@ -110,6 +161,7 @@ def load_pokemon_list(names):
             found.append(pokemon)
     return found, not_found
 
+
 def safe_answers(team, opponent):
     # Teammates that hit the opponent for 2x or more without taking more than 1x back
     names = []
@@ -118,6 +170,7 @@ def safe_answers(team, opponent):
                 and worst_defense(member, opponent) <= 1):
             names.append(member["name"])
     return names
+
 
 if __name__ == "__main__":
     inventory_text = input("Your Pokemon (separated by commas): ")
