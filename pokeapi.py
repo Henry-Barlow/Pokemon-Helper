@@ -5,24 +5,21 @@ _cache = {}
 
 
 def parse_pokemon(data):
-    # Turn PokeAPI's raw response into the small dictionary the app uses
     types = []
     for slot in data["types"]:
         types.append(slot["type"]["name"])
 
-    stat_total = 0
-    speed = 0
+    base_stats = {}
     for stat in data["stats"]:
-        stat_total = stat_total + stat["base_stat"]
-        if stat["stat"]["name"] == "speed":
-            speed = stat["base_stat"]
+        base_stats[stat["stat"]["name"]] = stat["base_stat"]
 
     return {
         "name": data["name"],
         "types": types,
         "sprite": data["sprites"]["front_default"],
-        "stat_total": stat_total,
-        "speed": speed,
+        "base_stats": base_stats,
+        "stat_total": sum(base_stats.values()),
+        "speed": base_stats.get("speed", 0),
     }
 
 

@@ -6,9 +6,9 @@ from team_picker import (best_offense, worst_defense, speed_bonus,
                          effective_score, team_score, pick_team)
 
 
-def mon(name, *types, speed=100, stats=450):
+def mon(name, *types, speed=100, power=500):
     return {"name": name, "types": list(types),
-            "stat_total": stats, "speed": speed}
+            "power": power, "speed": speed}
 
 
 # ---- 1. The speed math, with exact numbers ----
@@ -34,8 +34,8 @@ def test_equal_speed_changes_nothing():
 
 
 def test_weight_zero_ignores_speed_completely():
-    mine = {"name": "a", "types": ["electric"], "stat_total": 450}  # no speed
-    theirs = {"name": "b", "types": ["water"], "stat_total": 450}
+    mine = {"name": "a", "types": ["electric"], "power": 500}  # no speed
+    theirs = {"name": "b", "types": ["water"], "power": 500}
     assert speed_bonus(mine, theirs, 0) == 0
 
 
@@ -89,7 +89,7 @@ def best_possible_score(inventory, opponents, size, backup, stats, speed):
 def random_mon(rng, name):
     types = rng.sample(list(TYPE_CHART), rng.choice([1, 2]))
     return mon(name, *types, speed=rng.randint(20, 130),
-               stats=rng.randint(250, 600))
+               power=rng.randint(200, 900))
 
 
 def test_picker_is_close_to_the_best_possible_team():
@@ -112,3 +112,21 @@ def test_picker_is_close_to_the_best_possible_team():
             exact += 1
 
     assert exact >= runs * 0.75
+
+
+# ---- 5. Levels ----
+
+def test_a_high_level_neutral_pokemon_beats_a_level_1_with_a_type_edge():
+    from levels import with_level
+    base = {"hp": 60, "attack": 60, "defense": 60, "special-attack": 60,
+            "special-defense": 60, "speed": 60}
+    veteran = with_level({"name": "veteran", "types": ["normal"],
+                          "base_stats": base}, 80)
+    rookie = with_level({"name": "rookie", "types": ["grass"],
+                         "base_stats": base}, 1)
+    squirt = with_level({"name": "squirt", "types": ["water"],
+                         "base_stats": base}, 50)
+
+    # With levels ignored, the type edge wins. With levels counted, it loses.
+    assert pick_team([veteran, rookie], [squirt], 1, 0, 0, 0)[0]["name"] == "rookie"
+    assert pick_team([veteran, rookie], [squirt], 1, 0, 1.0, 0)[0]["name"] == "veteran"

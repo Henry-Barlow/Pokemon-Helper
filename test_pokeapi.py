@@ -15,6 +15,7 @@ def test_parse_pokemon_reads_types_stats_and_speed():
         "name": "pikachu",
         "types": ["electric"],
         "sprite": "http://example.com/p.png",
+        "base_stats": {"hp": 35, "speed": 90},
         "stat_total": 125,
         "speed": 90,
     }

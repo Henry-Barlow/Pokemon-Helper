@@ -1,5 +1,8 @@
-from type_chart import get_multiplier
+import math
+
+from levels import DEFAULT_LEVEL, with_level
 from pokeapi import get_pokemon
+from type_chart import get_multiplier
 
 
 def offense_value(multiplier):
@@ -52,12 +55,19 @@ def speed_bonus(mine, theirs, speed_weight):
     return 0
 
 
-def effective_score(mine, theirs, stat_weight, speed_weight=0):
-    stat_points = (mine["stat_total"] - 450) / 100
-    return (matchup_score(mine, theirs)
-            + stat_weight * stat_points
-            + speed_bonus(mine, theirs, speed_weight))
+def strength_edge(mine, theirs):
+    # How much stronger my Pokemon is than theirs once levels are counted,
+    # on a log scale: +1 means about twice as strong, -1 about half as strong.
+    ratio = mine["power"] / theirs["power"]
+    return max(-3, min(3, math.log2(ratio)))
 
+
+def effective_score(mine, theirs, strength_weight, speed_weight=0):
+    total = matchup_score(mine, theirs) + speed_bonus(mine, theirs,
+                                                      speed_weight)
+    if strength_weight != 0:
+        total += strength_weight * strength_edge(mine, theirs)
+    return total
 
 def shared_weakness_penalty(team, opponents):
     # Collect all attacking STAB types the enemy team uses
@@ -83,15 +93,16 @@ def shared_weakness_penalty(team, opponents):
     return penalty
 
 
-def team_score(team, opponents, backup_weight=0, stat_weight=0, speed_weight=0):
+def team_score(team, opponents, backup_weight=0, strength_weight=0,
+               speed_weight=0):
     total = 0
     for opponent in opponents:
         scores = []
         for member in team:
-            scores.append(effective_score(member, opponent, stat_weight, speed_weight))
+            scores.append(effective_score(member, opponent,
+                                          strength_weight, speed_weight))
         scores.sort(reverse=True)
 
-        # Every teammate contributes with diminishing returns so picks #3-6 never tie arbitrarily
         effective_decay = max(backup_weight, 0.05)
         for i, score in enumerate(scores):
             if i == 0:
@@ -101,7 +112,6 @@ def team_score(team, opponents, backup_weight=0, stat_weight=0, speed_weight=0):
 
     total -= shared_weakness_penalty(team, opponents)
     return total
-
 
 def format_multiplier(value):
     # Show 4 instead of 4.0, but keep 0.5 and 0.25 as they are
@@ -123,8 +133,9 @@ def build_matchup_table(team, opponents):
     return table
 
 
+
 def pick_team(inventory, opponents, team_size=6,
-              backup_weight=0, stat_weight=0, speed_weight=0):
+              backup_weight=0, strength_weight=0, speed_weight=0):
     team = []
     remaining = list(inventory)
 
@@ -134,9 +145,9 @@ def pick_team(inventory, opponents, team_size=6,
         for candidate in remaining:
             candidate_team = team + [candidate]
             score = team_score(candidate_team, opponents,
-                               backup_weight, stat_weight, speed_weight)
-            # Tie-breaker favors candidates that minimize shared team weaknesses
-            key = (round(score, 6), -shared_weakness_penalty(candidate_team, opponents))
+                               backup_weight, strength_weight, speed_weight)
+            key = (round(score, 6),
+                   -shared_weakness_penalty(candidate_team, opponents))
             if best_key is None or key > best_key:
                 best_key = key
                 best_candidate = candidate
@@ -146,9 +157,11 @@ def pick_team(inventory, opponents, team_size=6,
     return team
 
 
-def load_pokemon_list(names):
-    # Turn a list of names into Pokemon dictionaries.
+def load_pokemon_list(names, levels=None):
+    # Turn a list of names into Pokemon dictionaries at the given levels.
     # Returns the ones found and the names that weren't.
+    if levels is None:
+        levels = {}
     found = []
     not_found = []
     for name in names:
@@ -158,7 +171,8 @@ def load_pokemon_list(names):
         if pokemon is None:
             not_found.append(name.strip())
         else:
-            found.append(pokemon)
+            level = levels.get(name, DEFAULT_LEVEL)
+            found.append(with_level(pokemon, level))
     return found, not_found
 
 
