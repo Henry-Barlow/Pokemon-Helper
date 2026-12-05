@@ -4,9 +4,8 @@ from team_picker import (best_offense, worst_defense, matchup_score,
 
 
 def mon(name, *types):
-    # Build a fake Pokemon. Every one gets the same stat total,
-    # so these tests only check type logic (no internet needed).
-    return {"name": name, "types": list(types), "stat_total": 450}
+    return {"name": name, "types": list(types), "stat_total": 450,
+            "speed": 100}
 
 
 def find(name, pokemon_list):
@@ -81,12 +80,12 @@ def test_four_times_weakness_is_punished_harder():
 
 
 def test_picker_regression_on_known_example():
-    # The team the picker chose with the sliders at 0
-    team = pick_team(INVENTORY, OPPONENTS)
+    # Pins today's behavior using equal fake stats. If you change the
+    # scoring on purpose, update this list.
+    team = pick_team(INVENTORY, OPPONENTS, 6, 0.2, 0.3, 0.25)
     names = [member["name"] for member in team]
     assert names == ["magneton", "tropius", "staravia",
-                     "mareep", "bulbasaur", "escavalier"]
-
+                     "whimsicott", "bonsly", "grumpig"]
 
 def test_picker_respects_team_size_and_has_no_duplicates():
     team = pick_team(INVENTORY, OPPONENTS, team_size=4)
